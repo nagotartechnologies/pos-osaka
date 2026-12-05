@@ -12,6 +12,7 @@ import { parseSchedule, DAY_KEYS, DAY_LABELS, DEFAULT_SCHEDULE, type WeekSchedul
 import { getQuickReplies, addQuickReply, updateQuickReply, deleteQuickReply, type QuickReply } from "@/lib/supabase-quick-replies"
 import { DEFAULT_NEW_PRODUCT_DAYS } from "@/lib/supabase-menu"
 import { ConfirmModal } from "@/components/confirm-modal"
+import { CartaQr } from "@/components/carta-qr"
 import {
   Store,
   Receipt,
@@ -1606,6 +1607,24 @@ export default function ConfiguracionPage() {
                     </button>
                   </div>
                 </div>
+
+                {/* QR descargable */}
+                {cartaCode && (
+                  <div className="rounded-xl border border-border bg-accent/30 p-4 space-y-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">QR de la carta</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Descárgalo en PNG para imprimirlo en las mesas o el mostrador. Lleva directo a tu carta y usa el logo y el color del negocio.
+                      </p>
+                    </div>
+                    <CartaQr
+                      path={`/carta/${cartaCode}`}
+                      businessName={config.nombreNegocio}
+                      logo={config.logo}
+                      fileName={`qr-carta-${cartaCode}.png`}
+                    />
+                  </div>
+                )}
 
                 {/* Regenerar código */}
                 <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
