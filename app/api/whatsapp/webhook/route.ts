@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/supabase-admin"
 import crypto from "crypto"
-import { sendMessage, sendTyping, isWhatsAppConfigured, downloadFile, type WhatsAppProvider } from "@/lib/whatsapp"
+import { sendMessage, sendTyping, isWhatsAppConfigured, downloadFile, resolveContactPhone, type WhatsAppProvider } from "@/lib/whatsapp"
 import { normalizePhone, chatIdFromPhone } from "@/lib/phone"
 import { parseSchedule, checkStoreOpen, DAY_LABELS } from "@/lib/schedule"
 
@@ -182,9 +182,19 @@ async function parseOpenWa(body: any): Promise<ParsedIncoming | null> {
   // Ignorar mensajes propios y de grupos
   if (data.fromMe === true || data.isGroup === true) return null
 
-  const rawChat = data.from || data.chatId || ""
-  const phone = String(rawChat).split("@")[0].replace(/\D/g, "")
-  if (!phone) return null
+  const rawChat = String(data.from || data.chatId || "")
+  const digits = rawChat.split("@")[0].replace(/\D/g, "")
+  if (!digits) return null
+
+  // WhatsApp puede entregar un JID de privacidad (…@lid) en vez del teléfono.
+  // Se resuelve al número real para que la auto-respuesta con la carta llegue;
+  // si no se puede, se conserva el JID para que OpenWA lo resuelva al enviar.
+  const isLid = data.isLidSender === true || rawChat.endsWith("@lid")
+  let phone = digits
+  if (isLid) {
+    const lidJid = `${digits}@lid`
+    phone = (await resolveContactPhone(lidJid, "openwa")) || lidJid
+  }
 
   const bodyText = data.body || ""
   const type = data.type || "text"

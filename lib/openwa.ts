@@ -23,6 +23,33 @@ function headers(): Record<string, string> {
   }
 }
 
+// WhatsApp puede identificar a un contacto con un JID de privacidad (…@lid)
+// en lugar de su teléfono. Si ya llega un JID se respeta; si llegan dígitos se
+// asume teléfono y se arma el chatId de siempre.
+function toChatId(phone: string): string {
+  return phone.includes("@") ? phone : formatPhone(phone)
+}
+
+// ── Resolver un JID de privacidad (…@lid) al teléfono real ──
+// OpenWA mantiene el mapeo LID → teléfono de WhatsApp; sin esto, responder a un
+// @lid como si fuera un número termina en "recipient is not registered".
+export async function resolveContactPhone(contactId: string): Promise<string | null> {
+  if (!isOpenWaConfigured() || !contactId.includes("@")) return null
+
+  try {
+    const res = await fetch(apiUrl(`/contacts/${encodeURIComponent(contactId)}/phone`), {
+      headers: headers(),
+      signal: AbortSignal.timeout(5_000),
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    const phone = typeof data?.phone === "string" ? data.phone.replace(/\D/g, "") : ""
+    return phone || null
+  } catch {
+    return null
+  }
+}
+
 // ── Enviar mensaje de texto ──
 export async function sendMessage(phone: string, message: string): Promise<{ idMessage: string } | null> {
   if (!isOpenWaConfigured()) return null
@@ -32,7 +59,7 @@ export async function sendMessage(phone: string, message: string): Promise<{ idM
       method: "POST",
       headers: headers(),
       body: JSON.stringify({
-        chatId: formatPhone(phone),
+        chatId: toChatId(phone),
         text: message,
         // En Baileys la vista previa de enlaces es opcional: pedirla solo si hay URL
         ...(/https?:\/\//.test(message) ? { linkPreview: true } : {}),
@@ -77,7 +104,7 @@ export async function sendFileByUrl(
       method: "POST",
       headers: headers(),
       body: JSON.stringify({
-        chatId: formatPhone(phone),
+        chatId: toChatId(phone),
         url: fileUrl,
         filename: fileName,
         mimetype,
@@ -111,7 +138,7 @@ export async function sendFileByUpload(
       method: "POST",
       headers: headers(),
       body: JSON.stringify({
-        chatId: formatPhone(phone),
+        chatId: toChatId(phone),
         base64: fileBase64,
         filename: fileName,
         mimetype,
@@ -138,7 +165,7 @@ export async function sendTyping(phone: string): Promise<void> {
       method: "POST",
       headers: headers(),
       body: JSON.stringify({
-        chatId: formatPhone(phone),
+        chatId: toChatId(phone),
         state: "typing",
       }),
     })

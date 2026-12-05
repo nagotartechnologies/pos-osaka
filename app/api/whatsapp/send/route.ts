@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { sendMessage, sendFileByUpload, sendFileByUrl, sendTyping, isWhatsAppConfigured } from "@/lib/whatsapp"
+import { sendMessage, sendFileByUpload, sendFileByUrl, sendTyping, isWhatsAppConfigured, normalizeOutgoingPhone } from "@/lib/whatsapp"
 import { verifyInternalRequest } from "@/lib/api-auth"
 
 export async function POST(req: NextRequest) {
@@ -18,9 +18,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Teléfono requerido" }, { status: 400 })
     }
 
+    // Chats viejos de OpenWA guardaron el LID como teléfono: resolverlo antes de enviar.
+    const targetPhone = await normalizeOutgoingPhone(phone)
+
     // Enviar archivo por URL (PDF desde Cloudinary)
     if (type === "url" && fileUrl && fileName) {
-      const result = await sendFileByUrl(phone, fileUrl, fileName, caption)
+      const result = await sendFileByUrl(targetPhone, fileUrl, fileName, caption)
       if (!result) {
         return NextResponse.json({ error: "Error al enviar archivo por URL" }, { status: 500 })
       }
@@ -29,7 +32,7 @@ export async function POST(req: NextRequest) {
 
     // Enviar archivo por base64 (fallback)
     if (type === "file" && fileBase64 && fileName) {
-      const result = await sendFileByUpload(phone, fileBase64, fileName, caption)
+      const result = await sendFileByUpload(targetPhone, fileBase64, fileName, caption)
       if (!result) {
         return NextResponse.json({ error: "Error al enviar archivo" }, { status: 500 })
       }
@@ -43,9 +46,9 @@ export async function POST(req: NextRequest) {
 
     // Mostrar "escribiendo..." (best-effort, no bloqueante): evita añadir un
     // round-trip extra a GreenAPI antes de cada mensaje real.
-    sendTyping(phone).catch(() => {})
+    sendTyping(targetPhone).catch(() => {})
 
-    const result = await sendMessage(phone, message)
+    const result = await sendMessage(targetPhone, message)
     if (!result) {
       return NextResponse.json({ error: "Error al enviar mensaje" }, { status: 500 })
     }

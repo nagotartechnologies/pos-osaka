@@ -63,7 +63,7 @@ CREATE TABLE public.chat_messages (
     created_at timestamp with time zone DEFAULT now(),
     media_url text,
     CONSTRAINT chat_messages_direction_check CHECK ((direction = ANY (ARRAY['incoming'::text, 'outgoing'::text]))),
-    CONSTRAINT chat_messages_type_check CHECK ((type = ANY (ARRAY['text'::text, 'file'::text, 'status'::text, 'image'::text])))
+    CONSTRAINT chat_messages_type_check CHECK ((type = ANY (ARRAY['text'::text, 'file'::text, 'status'::text, 'image'::text, 'audio'::text])))
 );
 
 

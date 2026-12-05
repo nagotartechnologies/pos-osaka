@@ -68,7 +68,7 @@ CREATE TABLE public.chat_messages (
   phone text NOT NULL,
   direction text NOT NULL CHECK (direction = ANY (ARRAY['incoming'::text, 'outgoing'::text])),
   message text NOT NULL,
-  type text NOT NULL DEFAULT 'text'::text CHECK (type = ANY (ARRAY['text'::text, 'file'::text, 'status'::text, 'image'::text])),
+  type text NOT NULL DEFAULT 'text'::text CHECK (type = ANY (ARRAY['text'::text, 'file'::text, 'status'::text, 'image'::text, 'audio'::text])),
   read boolean NOT NULL DEFAULT false,
   created_at timestamp with time zone DEFAULT now(),
   media_url text,

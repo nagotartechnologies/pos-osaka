@@ -89,5 +89,25 @@ export async function isWhatsAppConfigured(provider?: WhatsAppProvider): Promise
   return p === "openwa" ? openwa.isOpenWaConfigured() : greenapi.isGreenApiConfigured()
 }
 
+// ── Resolver un JID de privacidad (…@lid) al teléfono real ──
+// Solo OpenWA expone el mapeo LID → teléfono; GreenAPI siempre usa el número.
+export async function resolveContactPhone(contactId: string, provider?: WhatsAppProvider): Promise<string | null> {
+  const p = await resolve(provider)
+  return p === "openwa" ? openwa.resolveContactPhone(contactId) : null
+}
+
+// ── Normalizar el destinatario antes de enviar ──
+// Las conversaciones viejas de OpenWA guardaron el LID como si fuera un
+// teléfono. Si el número tiene forma de LID (14+ dígitos, más largo que un
+// teléfono E.164), se resuelve al teléfono real o se envía al JID @lid.
+export async function normalizeOutgoingPhone(phone: string): Promise<string> {
+  if (phone.includes("@")) return phone
+  const digits = phone.replace(/\D/g, "")
+  if (digits.length < 14) return phone
+  if ((await getActiveProvider()) !== "openwa") return phone
+  const resolved = await openwa.resolveContactPhone(`${digits}@lid`)
+  return resolved || `${digits}@lid`
+}
+
 // Re-exportar utilidades compartidas
 export { formatPhone, downloadFile } from "@/lib/greenapi"

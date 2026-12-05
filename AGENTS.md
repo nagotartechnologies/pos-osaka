@@ -21,6 +21,7 @@ POS para restaurante de sushi (Osaka, Chile): Next.js 16 (app router, `output: "
 - `app/api/` — `auth/{login,logout,pin,session}`, `public/{config,orders}` (sin sesión), `whatsapp/{send,broadcast,webhook,status,notify-admin,post-venta,daily-summary,send-report}`, `logo`, `manifest`, `cloudinary-delete`.
 - `lib/supabase-*.ts` — acceso a datos por dominio (orders, menu, inventory, finanzas, chat, config, quick-replies). `lib/supabase-orders.ts` también maneja la suscripción realtime de pedidos.
 - `lib/whatsapp.ts` — fachada que delega en `lib/greenapi.ts` u `lib/openwa.ts` según `config.whatsappProvider` (cache 15 s, sin fallback automático).
+- OpenWA puede entregar mensajes con JID de privacidad (`…@lid`) en vez del teléfono. `parseOpenWa` lo resuelve con `resolveContactPhone` (endpoint `/contacts/{jid}/phone`) y conserva el `@lid` como fallback; `normalizeOutgoingPhone` hace lo mismo antes de enviar desde `/api/whatsapp/send`. Nunca convertir un `@lid` a `…@c.us`: WhatsApp responde "recipient is not registered".
 - `lib/pdf/` — tickets de cocina, boletas, cierre de caja y reportes (jsPDF).
 - `lib/business-days.ts` — jornadas laborales (Iniciar Día → Cerrar Día) guardadas en `config.businessDays`; los reportes de días pasados usan esas ventanas, no un horario fijo.
 - `lib/schedule.ts` — horario de atención (`config.schedule`).
